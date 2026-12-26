@@ -32,8 +32,11 @@ The formula pins an immutable commit archive from its GitHub mirror.
 Use the [official Linux installation requirements](https://docs.brew.sh/Homebrew-on-Linux)
 and [support tiers](https://docs.brew.sh/Support-Tiers), rather than old Linuxbrew
 guidance. The intended bottle configuration is Ubuntu 24.04+ with glibc 2.39+,
-ARM64 or x86_64, at `/home/linuxbrew/.linuxbrew`. Intel macOS is Tier 3; a cask's
-app minimum OS does not guarantee a supported Homebrew installation.
+ARM64 or x86_64, at `/home/linuxbrew/.linuxbrew`. The [Linux CI jobs](../.github/workflows/ci.yml)
+currently run on Ubuntu 26.04 for both architectures and no longer test 24.04.
+
+Intel macOS is Tier 3. A cask's app minimum OS does not guarantee a supported
+Homebrew installation.
 
 The original premise that casks are categorically macOS-only is no longer true
 in current Homebrew: its [cask DSL](https://docs.brew.sh/Cask-Cookbook) includes
