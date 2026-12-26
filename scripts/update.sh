@@ -45,7 +45,7 @@ tokens_from() {
   local json="$1" known token
   jq -e 'type == "array" and all(.[]; type == "string")' <<<"${json}" >/dev/null ||
     die "Expected a JSON array of cask tokens"
-  known="$(bash "${REPO_ROOT}/scripts/discover.sh" | jq -r '.cask[]')"
+  known="$(bash "${REPO_ROOT}/scripts/discover.sh" | jq -r '.cask[]')" || return 1
   while IFS= read -r token
   do
     [[ -n "${token}" ]] || continue

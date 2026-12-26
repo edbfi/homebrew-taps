@@ -197,6 +197,8 @@ load_pipeline() {
 # cask_matrix [TOKEN...] — the updater's job matrix for these casks, as a compact JSON
 # array of {"cask": TOKEN, "minutes": UPDATE_MINUTES}.
 cask_matrix() {
+  # Bash 3.2 clears errexit inside $(...). Stop the loop if any cask fails.
+  set -e
   local token
   for token in "$@"
   do
