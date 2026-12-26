@@ -20,7 +20,8 @@ then
   require_2xx "${status}" "pinning PipeWire commit" "${work}/commit.json"
   commit="$(jq -er '.commit.id' "${work}/commit.json")"
   [[ "${commit}" =~ ^[0-9a-f]{40}$ ]] || die "Unexpected PipeWire commit"
-  url="https://gitlab.freedesktop.org/pipewire/pipewire/-/archive/${commit}/pipewire-${commit}.tar.gz"
+  # GitLab can serve the tag-named archive for a commit URL, changing its checksum.
+  url="https://github.com/PipeWire/pipewire/archive/${commit}.tar.gz"
 else
   if [[ "${CASK_TOKEN}" == fcast-sender ]]
   then
