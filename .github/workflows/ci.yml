@@ -32,7 +32,7 @@ jobs:
       - run: bash scripts/check-casks.sh
   formulae:
     # No -latest ARM64 label exists: keep the arm label on ubuntu-latest's generation.
-    strategy: { fail-fast: false, matrix: { runner: [ubuntu-latest, ubuntu-24.04-arm] } }
+    strategy: { fail-fast: false, matrix: { runner: [ubuntu-latest, ubuntu-26.04-arm] } }
     runs-on: ${{ matrix.runner }}
     # PRs build changed formulae only; the weekly run builds all four (35-40 min on x86_64 in the retired CI).
     timeout-minutes: 90
