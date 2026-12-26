@@ -6,18 +6,22 @@
 # resolver, anything specific to one pipeline step belongs in that step's script.
 
 set -euo pipefail
+# macOS still ships Bash 3.2, which lacks inherit_errexit.
+shopt -s inherit_errexit 2>/dev/null || true
 
 REPO_ROOT="${REPO_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
 
 log() { printf '%s\n' "$*" >&2; }
-die() {
+die()
+{
   log "ERROR: $*"
   exit 1
 }
 
 # kv FILE KEY VALUE — append "KEY=VALUE" to FILE (GITHUB_OUTPUT compatible). A
 # value with a line break could forge another record, so it fails.
-kv() {
+kv()
+{
   case "$3" in
     *$'\n'* | *$'\r'*) die "Refusing a multi-line value for $2" ;;
     *) ;;
@@ -27,7 +31,8 @@ kv() {
 
 # http_get URL OUTFILE [curl args...] — GET with retries. Prints the HTTP status
 # code and never fails on a non-2xx response; callers decide what a status means.
-http_get() {
+http_get()
+{
   local url="$1" out="$2"
   shift 2
   curl -sSL --retry 5 --retry-all-errors --retry-max-time 120 \
@@ -35,7 +40,8 @@ http_get() {
 }
 
 # gh_api PATH OUTFILE — authenticated GitHub REST GET. Prints the HTTP status code.
-gh_api() {
+gh_api()
+{
   local path="$1" out="$2"
   http_get "https://api.github.com/${path#/}" "${out}" \
     -H "Authorization: Bearer ${GH_TOKEN:?GH_TOKEN is required}" \
@@ -44,7 +50,8 @@ gh_api() {
 }
 
 # require_2xx STATUS CONTEXT [BODYFILE] — exit 1 with the response body on non-2xx.
-require_2xx() {
+require_2xx()
+{
   local status="$1" ctx="$2" body="${3:-}"
   if [[ "${status}" -lt 200 ]] || [[ "${status}" -ge 300 ]]
   then
@@ -57,7 +64,8 @@ require_2xx() {
 # require_safe_version STRING — the only shape a version may have before it reaches
 # sed, gh, a release tag, or a filename. Resolvers validate upstream tags with their
 # own stricter regex; this is the last line of defence.
-require_safe_version() {
+require_safe_version()
+{
   [[ "$1" =~ ^[A-Za-z0-9][A-Za-z0-9._+-]*$ ]] || die "Unsafe version string: '$1'"
 }
 
@@ -65,7 +73,8 @@ require_safe_version() {
 # else false. (Predicates print, so callers never test a function's status.)
 # Two Paicord builds from the same day need manual review because sort -V
 # orders their YYYY-MM-DD-<sha> versions by commit hash.
-version_newer() {
+version_newer()
+{
   local day='^([0-9]{4}-[0-9]{2}-[0-9]{2})-[0-9a-f]+$' new_day newest
   if [[ "$1" == "$2" ]]
   then
@@ -81,7 +90,7 @@ version_newer() {
       return 0
     fi
   fi
-  newest="$(printf '%s\n%s\n' "$2" "$1" | LC_ALL=C sort -V | tail -n 1)"
+  newest="$(printf '%s\n%s\n' "$2" "$1" | LC_ALL=C sort -V | tail -n 1)" || return 1
   if [[ "${newest}" == "$1" ]]
   then
     echo true
@@ -93,9 +102,10 @@ version_newer() {
 # release_json TAG OUTFILE — write this repository's release TAG to OUTFILE as JSON
 # and print found, or print missing when it doesn't exist (HTTP 404). Any other
 # failure is fatal.
-release_json() {
+release_json()
+{
   local tag="$1" out="$2" err
-  err="$(mktemp)"
+  err="$(mktemp)" || return 1
   if gh api "repos/${GH_REPO:?GH_REPO is required}/releases/tags/${tag}" >"${out}" 2>"${err}"
   then
     rm -f "${err}"
@@ -117,7 +127,8 @@ release_json() {
 
 # read_claim FILE — validate an updater claim (exactly "version=…" and "sha256=…")
 # and set CLAIM_VERSION and CLAIM_SHA256. Claims cross jobs as artifacts: data only.
-read_claim() {
+read_claim()
+{
   local file="$1"
   [[ -f "${file}" && ! -L "${file}" ]] || die "Claim ${file} is not a regular file"
   [[ "$(wc -c <"${file}")" -le 256 ]] || die "Claim ${file} is too large"
@@ -133,9 +144,10 @@ read_claim() {
 
 # intake_claim ARTIFACT — download this run's ARTIFACT into a fresh directory and
 # print the path of its only file, claim.env (edbfi-ci's privileged_jobs.py).
-intake_claim() {
+intake_claim()
+{
   local name="$1" dir
-  dir="$(mktemp -d)"
+  dir="$(mktemp -d)" || return 1
   gh run download "${GITHUB_RUN_ID:?GITHUB_RUN_ID is required}" -R "${GH_REPO:?GH_REPO is required}" \
     -n "${name}" -D "${dir}" >&2 || die "Could not download artifact ${name}"
   [[ "$(find "${dir}" -mindepth 1 | wc -l)" -eq 1 && -f "${dir}/claim.env" && ! -L "${dir}/claim.env" ]] ||
@@ -144,9 +156,10 @@ intake_claim() {
 }
 
 # find_cask_file TOKEN — print the repo-relative path of Casks/**/TOKEN.rb.
-find_cask_file() {
+find_cask_file()
+{
   local cask="$1" matches count
-  matches="$(find "${REPO_ROOT}/Casks" -type f -name "${cask}.rb")"
+  matches="$(find "${REPO_ROOT}/Casks" -type f -name "${cask}.rb")" || return 1
   count="$(printf '%s\n' "${matches}" | grep -c . || true)"
   [[ "${count}" -eq 1 ]] || die "Expected exactly one Casks/**/${cask}.rb, found ${count}"
   printf '%s\n' "${matches#"${REPO_ROOT}/"}"
@@ -156,7 +169,8 @@ find_cask_file() {
 cask_version() { grep -E '^  version "' "$1" | sed 's/.*"\(.*\)".*/\1/'; }
 
 # load_pipeline TOKEN [cask|formula] — load one package kind from the app pipeline.
-load_pipeline() {
+load_pipeline()
+{
   local cask="$1" kind="${2:-cask}"
   [[ "${cask}" =~ ^[a-z0-9][a-z0-9-]*$ ]] || die "Invalid cask token: '${cask}'"
   PIPELINE_DIR="${REPO_ROOT}/pipelines/${cask}"
@@ -168,12 +182,12 @@ load_pipeline() {
   export FORMULA_SOURCE FORMULA_TAG_RE
   # shellcheck disable=SC1091
   source "${PIPELINE_DIR}/config.env"
-  [[ ",${PACKAGE_KINDS}," = *",${kind},"* ]] || die "${cask} has no ${kind} pipeline"
+  [[ ",${PACKAGE_KINDS}," == *",${kind},"* ]] || die "${cask} has no ${kind} pipeline"
   : "${DISPLAY_NAME:?config.env must set DISPLAY_NAME}"
   : "${UPSTREAM_URL:?config.env must set UPSTREAM_URL}"
   : "${ASSET_PREFIX:?config.env must set ASSET_PREFIX}"
   CASK_TOKEN="${cask}"
-  if [[ "${kind}" = cask ]]
+  if [[ "${kind}" == cask ]]
   then
     [[ -f "${PIPELINE_DIR}/resolve.sh" ]] || die "Missing cask resolver for ${cask}"
     CASK_FILE="$(find_cask_file "${cask}")"
@@ -194,7 +208,10 @@ load_pipeline() {
 
 # cask_matrix [TOKEN...] — the updater's job matrix for these casks, as a compact JSON
 # array of {"cask": TOKEN, "minutes": UPDATE_MINUTES}.
-cask_matrix() {
+cask_matrix()
+{
+  # Bash 3.2 clears errexit inside $(...). Stop the loop if any cask fails.
+  set -e
   local token
   for token in "$@"
   do

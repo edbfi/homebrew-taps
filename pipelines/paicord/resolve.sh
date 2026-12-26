@@ -28,7 +28,7 @@ rm -f runs.json
 
 tag="paicord-nightly-${run_id}"
 status="$(gh_api "repos/${UPSTREAM_REPO}/releases/tags/${tag}" release.json)"
-if [[ "${status}" = "404" ]]
+if [[ "${status}" == "404" ]]
 then
   log "Release for successful run ${run_id} is not published yet."
   kv "${RESOLVE_OUT}" skip true
@@ -38,10 +38,10 @@ require_2xx "${status}" "fetching ${tag}" release.json
 jq -e --arg tag "${tag}" '.tag_name == $tag and .draft == false' release.json >/dev/null || die "Unexpected Paicord release"
 asset="Paicord-macOS-${short_sha}.dmg"
 download_url="$(jq -er --arg name "${asset}" '[.assets[] | select(.name == $name)] | if length == 1 then .[0].browser_download_url else error("Expected one matching Paicord DMG") end' release.json)"
-[[ "${download_url}" = "https://github.com/${UPSTREAM_REPO}/releases/download/${tag}/${asset}" ]] || die "Unexpected Paicord asset URL"
+[[ "${download_url}" == "https://github.com/${UPSTREAM_REPO}/releases/download/${tag}/${asset}" ]] || die "Unexpected Paicord asset URL"
 status="$(gh_api "repos/${UPSTREAM_REPO}/commits/${tag}" tag-commit.json)"
 require_2xx "${status}" "verifying ${tag}" tag-commit.json
-[[ "$(jq -r '.sha' tag-commit.json)" = "${head_sha}" ]] || die "Paicord release tag does not match build commit"
+[[ "$(jq -r '.sha' tag-commit.json)" == "${head_sha}" ]] || die "Paicord release tag does not match build commit"
 rm -f release.json tag-commit.json
 
 status="$(gh_api "repos/${UPSTREAM_REPO}/commits/${head_sha}" commit.json)"

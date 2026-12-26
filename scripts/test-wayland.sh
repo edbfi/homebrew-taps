@@ -11,7 +11,8 @@ app="$1"
 LIBGL_ALWAYS_SOFTWARE=1 weston --backend=headless --renderer=gl --no-config --idle-time=0 \
   --socket=tap-wayland --log="${XDG_RUNTIME_DIR}/weston.log" &
 compositor=$!
-cleanup() {
+cleanup()
+{
   local status=$?
   kill "${compositor}" 2>/dev/null || true
   wait "${compositor}" 2>/dev/null || true

@@ -1,10 +1,11 @@
 class PipewireGstreamer < Formula
   desc "PipeWire source and sink plugins for Homebrew GStreamer"
   homepage "https://pipewire.org"
-  url "https://gitlab.freedesktop.org/pipewire/pipewire/-/archive/b741e0c74f5436f0c925f7741140db0efd32cf4e/pipewire-b741e0c74f5436f0c925f7741140db0efd32cf4e.tar.gz"
+  url "https://github.com/PipeWire/pipewire/archive/b741e0c74f5436f0c925f7741140db0efd32cf4e.tar.gz"
   version "1.6.8"
   sha256 "a78762e007a604846fc16c83979ef15bbb69dba1a2923c32bb6e2f18fafa343f"
   license "MIT"
+  revision 1
 
   depends_on "pkgconf" => :build
   depends_on "glib"

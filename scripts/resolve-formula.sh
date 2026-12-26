@@ -7,22 +7,23 @@ load_pipeline "${1:?TOKEN}" formula
 work="$(mktemp -d)"
 trap 'rm -rf "${work}"' EXIT
 
-if [[ "${FORMULA_SOURCE:-}" = homebrew-pipewire ]]
+if [[ "${FORMULA_SOURCE:-}" == homebrew-pipewire ]]
 then
   status="$(http_get https://formulae.brew.sh/api/formula/pipewire.json "${work}/release.json")"
   require_2xx "${status}" "resolving PipeWire" "${work}/release.json"
   version="$(jq -er '.versions.stable' "${work}/release.json")"
   [[ "${version}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "Unexpected PipeWire version"
   url="https://gitlab.freedesktop.org/pipewire/pipewire/-/archive/${version}/pipewire-${version}.tar.gz"
-  [[ "$(jq -r '.urls.stable.url' "${work}/release.json")" = "${url}" ]] || die "Unexpected PipeWire source URL"
+  [[ "$(jq -r '.urls.stable.url' "${work}/release.json")" == "${url}" ]] || die "Unexpected PipeWire source URL"
   tag="${version}"
   status="$(http_get "https://gitlab.freedesktop.org/api/v4/projects/pipewire%2Fpipewire/repository/tags/${tag}" "${work}/commit.json")"
   require_2xx "${status}" "pinning PipeWire commit" "${work}/commit.json"
   commit="$(jq -er '.commit.id' "${work}/commit.json")"
   [[ "${commit}" =~ ^[0-9a-f]{40}$ ]] || die "Unexpected PipeWire commit"
-  url="https://gitlab.freedesktop.org/pipewire/pipewire/-/archive/${commit}/pipewire-${commit}.tar.gz"
+  # GitLab can serve the tag-named archive for a commit URL, changing its checksum.
+  url="https://github.com/PipeWire/pipewire/archive/${commit}.tar.gz"
 else
-  if [[ "${CASK_TOKEN}" = fcast-sender ]]
+  if [[ "${CASK_TOKEN}" == fcast-sender ]]
   then
     tag=""
     for page in 1 2 3

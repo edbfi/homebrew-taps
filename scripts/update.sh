@@ -31,7 +31,8 @@ source "$(dirname "$0")/lib/common.sh"
 field() { sed -n "s/^$1=//p" "$2" | head -n 1; }
 
 # json_array [ITEM...] — the items as a compact JSON array of strings.
-json_array() {
+json_array()
+{
   if [[ $# -eq 0 ]]
   then
     echo '[]'
@@ -41,11 +42,12 @@ json_array() {
 }
 
 # tokens_from JSON — the JSON array's entries, each one a discovered cask token.
-tokens_from() {
+tokens_from()
+{
   local json="$1" known token
   jq -e 'type == "array" and all(.[]; type == "string")' <<<"${json}" >/dev/null ||
     die "Expected a JSON array of cask tokens"
-  known="$(bash "${REPO_ROOT}/scripts/discover.sh" | jq -r '.cask[]')"
+  known="$(bash "${REPO_ROOT}/scripts/discover.sh" | jq -r '.cask[]')" || return 1
   while IFS= read -r token
   do
     [[ -n "${token}" ]] || continue
@@ -54,13 +56,15 @@ tokens_from() {
   done < <(jq -r '.[]' <<<"${json}")
 }
 
-first_attempt() {
+first_attempt()
+{
   [[ "${GITHUB_RUN_ATTEMPT:-1}" == 1 ]] || die "Re-runs read an earlier attempt's artifacts; start a new run instead"
 }
 
 # resolve_into DIR TOKEN — run the resolver and the update check in DIR, leaving
 # resolved.txt and, unless the resolver skipped, check.txt.
-resolve_into() {
+resolve_into()
+{
   local dir="$1" token="$2" skip member
   (cd "${dir}" && bash "${REPO_ROOT}/scripts/resolve.sh" "${token}") >"${dir}/resolved.txt"
   skip="$(field skip "${dir}/resolved.txt")"
@@ -72,14 +76,16 @@ resolve_into() {
 }
 
 # fetch_into DIR — download the resolved asset into DIR and print its sha256.
-fetch_into() {
+fetch_into()
+{
   local dir="$1"
   (cd "${dir}" && bash "${REPO_ROOT}/scripts/fetch-asset.sh" \
     "$(field download_url "${dir}/resolved.txt")" "$(field asset "${dir}/resolved.txt")") |
     sed -n 's/^sha256=//p'
 }
 
-stage_check() {
+stage_check()
+{
   local token="$1" out="$2" work skip needed=false version sha
   load_pipeline "${token}"
   work="$(mktemp -d)"
@@ -105,13 +111,15 @@ stage_check() {
 }
 
 # The names of this run's unexpired artifacts.
-artifact_names() {
+artifact_names()
+{
   gh api --paginate "repos/${GH_REPO:?GH_REPO is required}/actions/runs/${GITHUB_RUN_ID:?}/artifacts?per_page=100" \
     --jq '.artifacts[] | select(.expired | not) | .name'
 }
 
 # The names of this attempt's jobs that succeeded.
-succeeded_jobs() {
+succeeded_jobs()
+{
   gh api --paginate \
     "repos/${GH_REPO:?GH_REPO is required}/actions/runs/${GITHUB_RUN_ID:?}/attempts/${GITHUB_RUN_ATTEMPT:?}/jobs?per_page=100" \
     --jq '.jobs[] | select(.conclusion == "success") | .name'
@@ -119,8 +127,9 @@ succeeded_jobs() {
 
 # stage_listed CASKS_JSON PATTERN LISTER — the tokens for which PATTERN, with TOKEN
 # replaced by the token, is a line LISTER prints, as casks=<json> and matrix=<json>.
-stage_listed() {
-  local pattern="$2" lister="$3" names tokens token selected=()
+stage_listed()
+{
+  local pattern="$2" lister="$3" names tokens token casks matrix selected=()
   tokens="$(tokens_from "$1")"
   names="$("${lister}")"
   while IFS= read -r token
@@ -131,12 +140,15 @@ stage_listed() {
       selected+=("${token}")
     fi
   done <<<"${tokens}"
-  echo "casks=$(json_array ${selected[@]+"${selected[@]}"})"
-  echo "matrix=$(cask_matrix ${selected[@]+"${selected[@]}"})"
+  casks="$(json_array ${selected[@]+"${selected[@]}"})"
+  matrix="$(cask_matrix ${selected[@]+"${selected[@]}"})"
+  echo "casks=${casks}"
+  echo "matrix=${matrix}"
 }
 
-stage_publish() {
-  local token="$1" claim work skip version needed newer sha
+stage_publish()
+{
+  local token="$1" claim work skip version needed previous newer sha
   first_attempt
   load_pipeline "${token}"
   claim="$(intake_claim "claim-${token}-${GITHUB_RUN_ATTEMPT:?}")"
@@ -149,19 +161,21 @@ stage_publish() {
   [[ "${version}" == "${CLAIM_VERSION}" ]] || die "${token}: upstream is ${version}, the claim ${CLAIM_VERSION}"
   needed="$(field needed "${work}/check.txt")"
   [[ "${needed}" == true ]] || die "${token}: ${version} needs no update"
-  newer="$(version_newer "${version}" "$(field previous_version "${work}/check.txt")")"
+  previous="$(field previous_version "${work}/check.txt")"
+  newer="$(version_newer "${version}" "${previous}")"
   [[ "${newer}" == true ]] || die "${token}: ${version} is not newer"
   sha="$(fetch_into "${work}")"
   [[ "${sha}" == "${CLAIM_SHA256}" ]] || die "${token}: the download hashes to ${sha}, the claim to ${CLAIM_SHA256}"
-  VERSION="${version}" PREV_VERSION="$(field previous_version "${work}/check.txt")" \
-  REF="$(field ref "${work}/resolved.txt")" CHANGES_URL="$(field changes_url "${work}/resolved.txt")" \
-  ASSET="$(field asset "${work}/resolved.txt")" DOWNLOAD_URL="$(field download_url "${work}/resolved.txt")" \
+  VERSION="${version}" PREV_VERSION="${previous}" \
+    REF="$(field ref "${work}/resolved.txt")" CHANGES_URL="$(field changes_url "${work}/resolved.txt")" \
+    ASSET="$(field asset "${work}/resolved.txt")" DOWNLOAD_URL="$(field download_url "${work}/resolved.txt")" \
     bash "${REPO_ROOT}/scripts/release-notes.sh" "${token}" >"${work}/notes.md"
   (cd "${work}" && bash "${REPO_ROOT}/scripts/publish-release.sh" "${token}" \
     "${work}/$(field asset "${work}/resolved.txt")" "${work}/notes.md") >&2
 }
 
-stage_verify() {
+stage_verify()
+{
   local token="$1" out="$2" claim root cached url
   load_pipeline "${token}"
   claim="$(intake_claim "claim-${token}-${GITHUB_RUN_ATTEMPT:?}")"
@@ -193,7 +207,8 @@ stage_verify() {
 # recipe_body FILE — a cask without its machine-owned version and sha256 lines.
 recipe_body() { grep -Ev '^  (version|sha256) "' "$1"; }
 
-stage_push() {
+stage_push()
+{
   local token="$1" claim asset release found verified verified_body clone tries main_body current current_sha newer changed err
   first_attempt
   load_pipeline "${token}"

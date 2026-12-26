@@ -42,7 +42,7 @@ version="${version%%-*}"
 download_url="https://dl.fcast.org/sender/desktop/macos-aarch64/fcast-sender-${version}-macos-aarch64.dmg"
 
 status="$(http_get "${download_url}" /dev/null -r 0-0)"
-if [[ "${status}" = "404" ]]
+if [[ "${status}" == "404" ]]
 then
   log "Upstream DMG is not published yet: ${download_url}"
   kv "${RESOLVE_OUT}" skip true

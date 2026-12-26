@@ -11,7 +11,7 @@ load_pipeline "$(basename "$(cd "$(dirname "$0")" && pwd)")"
 : "${RESOLVE_OUT:?RESOLVE_OUT (output file) is required}"
 
 status="$(gh_api "repos/${UPSTREAM_REPO}/releases/latest" release.json)"
-if [[ "${status}" = "404" ]]
+if [[ "${status}" == "404" ]]
 then
   log "No upstream release found."
   kv "${RESOLVE_OUT}" skip true
@@ -37,7 +37,7 @@ then
   exit 1
 fi
 expected_url="https://github.com/${UPSTREAM_REPO}/releases/download/${tag}/${expected_name}"
-[[ "${download_url}" = "${expected_url}" ]] || die "Unexpected DMG download URL: ${download_url} (expected ${expected_url})"
+[[ "${download_url}" == "${expected_url}" ]] || die "Unexpected DMG download URL: ${download_url} (expected ${expected_url})"
 rm -f release.json
 
 kv "${RESOLVE_OUT}" version "${version}"

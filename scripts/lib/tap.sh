@@ -5,7 +5,8 @@
 # tap_checkout ROOT — make edbfi/taps resolve to ROOT and trust it. An existing
 # edbfi/taps tap is used only if it already points at ROOT; any other tap fails
 # rather than being clobbered. A symlink created here is removed on exit.
-tap_checkout() {
+tap_checkout()
+{
   local root="$1" tap_dir
   tap_dir="$(brew --repository)/Library/Taps/edbfi"
   TAP_LINK="${tap_dir}/homebrew-taps"

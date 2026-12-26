@@ -5,6 +5,7 @@ class Fredtv < Formula
   version "1.9.1"
   sha256 "acb256f2b42720b94b04d61280eee05a1fca7d866cb347e73c3bb2310664e90b"
   license "GPL-2.0-only"
+  revision 1
 
   # Angular 17 supports Node 18/20 only; validated on Node 24 (node@20 disabled 2026-10-28).
   depends_on "node@24" => :build
@@ -22,6 +23,9 @@ class Fredtv < Formula
   depends_on "pango"
   depends_on "webkitgtk"
   depends_on "yt-dlp"
+
+  # wl-clipboard-rs 0.8.2 fixes type inference in copy.rs on Rust 1.100.
+  patch :DATA
 
   def install
     # openssl-sys must take openssl@3, not the openssl@4 that other dependencies install.
@@ -67,3 +71,17 @@ class Fredtv < Formula
     system formula_opt_bin("yt-dlp")/"yt-dlp", "--version"
   end
 end
+
+__END__
+--- a/src-tauri/Cargo.lock
++++ b/src-tauri/Cargo.lock
+@@ -6416,7 +6416,7 @@
+ [[package]]
+ name = "wl-clipboard-rs"
+-version = "0.8.1"
++version = "0.8.2"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "12b41773911497b18ca8553c3daaf8ec9fe9819caf93d451d3055f69de028adb"
++checksum = "93d28c02747d9b7d2244548438caeb176dc628f3f452831578132b6aa39ccffa"
+ dependencies = [
+  "derive-new",

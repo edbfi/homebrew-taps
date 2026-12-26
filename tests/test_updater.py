@@ -99,6 +99,19 @@ class HelperTests(UpdaterTestCase):
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual(result.stdout.strip(), str(expected).lower())
 
+    def test_version_newer_propagates_sort_failure(self):
+        for setup in ("", "shopt -u inherit_errexit 2>/dev/null || true; "):
+            with self.subTest(setup=setup):
+                result = self.bash(setup + 'sort() { return 1; }; newer="$(version_newer 2 1)"; echo "$newer"')
+                self.assertNotEqual(result.returncode, 0)
+                self.assertEqual(result.stdout, "")
+
+    def test_matrix_stops_on_first_failed_cask_without_inherit_errexit(self):
+        result = self.bash('shopt -u inherit_errexit 2>/dev/null || true; '
+                           'matrix="$(cask_matrix missing qview)"; echo "$matrix"')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(result.stdout, "")
+
     def test_read_claim_accepts_only_exact_claims(self):
         good = claim("7.2", "a" * 64)
         path = self.tmp / "work" / "claim.env"

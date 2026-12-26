@@ -10,7 +10,7 @@ source "$(dirname "$0")/lib/common.sh"
 
 filter="${1:-}"
 kind="${2:-cask}"
-[[ "${kind}" = cask || "${kind}" = formula ]] || die "Expected cask or formula"
+[[ "${kind}" == cask || "${kind}" == formula ]] || die "Expected cask or formula"
 casks=()
 
 for dir in "${REPO_ROOT}"/pipelines/*/
@@ -19,16 +19,16 @@ do
   PACKAGE_KINDS=cask
   # shellcheck disable=SC1091
   source "${dir}/config.env"
-  [[ ",${PACKAGE_KINDS}," = *",${kind},"* ]] || continue
+  [[ ",${PACKAGE_KINDS}," == *",${kind},"* ]] || continue
   load_pipeline "${cask}" "${kind}" >/dev/null
-  if [[ -z "${filter}" ]] || [[ "${filter}" = "${cask}" ]]
+  if [[ -z "${filter}" ]] || [[ "${filter}" == "${cask}" ]]
   then
     casks+=("${cask}")
   fi
 done
 
 [[ "${#casks[@]}" -gt 0 ]] || die "No pipeline matches '${filter}'"
-if [[ "${kind}" = cask ]]
+if [[ "${kind}" == cask ]]
 then
   matrix="$(cask_matrix "${casks[@]}")"
 else

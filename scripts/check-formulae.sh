@@ -32,18 +32,17 @@ esac
 harness=(scripts/check-formulae.sh scripts/test-linux-gui.sh scripts/test-wayland.sh scripts/gui-smoke.py)
 
 formulae=()
+declare -A tap_deps=()
 for file in Formula/*.rb
 do
-  formulae+=("$(basename "${file}" .rb)")
+  token="$(basename "${file}" .rb)"
+  formulae+=("${token}")
+  # Only simple tap tokens are captured, so the loops below can split them on whitespace.
+  tap_deps["${token}"]="$(sed -nE 's|^ *depends_on "edbfi/taps/([a-z0-9-]+)".*|\1|p' "${file}")"
 done
 [[ "${#formulae[@]}" -gt 0 ]] || {
   echo "ERROR: no formulae found" >&2
   exit 1
-}
-
-# tap_deps TOKEN — the edbfi/taps formulae TOKEN depends on.
-tap_deps() {
-  sed -nE 's|^ *depends_on "edbfi/taps/([a-z0-9-]+)".*|\1|p' "Formula/$1.rb"
 }
 
 base="${BASE_SHA:-}"
@@ -90,7 +89,7 @@ do
   for token in "${formulae[@]}"
   do
     [[ -z "${selected[${token}]:-}" ]] || continue
-    for dep in $(tap_deps "${token}")
+    for dep in ${tap_deps[${token}]}
     do
       if [[ -n "${selected[${dep}]:-}" || -n "${removed[${dep}]:-}" ]]
       then
@@ -111,7 +110,7 @@ do
   do
     [[ -n "${selected[${token}]:-}" && -z "${placed[${token}]:-}" ]] || continue
     ready=true
-    for dep in $(tap_deps "${token}")
+    for dep in ${tap_deps[${token}]}
     do
       if [[ -n "${selected[${dep}]:-}" && -z "${placed[${dep}]:-}" ]]; then ready=false; fi
     done
