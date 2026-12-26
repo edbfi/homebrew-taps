@@ -18,7 +18,8 @@ work="$(mktemp -d)"
 trap 'rm -rf "${work}"' EXIT
 
 # download_hosted — download the hosted asset to ${work}/hosted/.
-download_hosted() {
+download_hosted()
+{
   rm -rf "${work}/hosted"
   gh release download "${RELEASE_TAG}" --pattern "${asset}" --dir "${work}/hosted"
 }
