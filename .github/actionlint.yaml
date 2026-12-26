@@ -1,0 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# actionlint v1.7.12 doesn't recognize this GitHub-hosted runner yet.
+self-hosted-runner:
+  labels: [ubuntu-26.04-arm]
