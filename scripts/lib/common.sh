@@ -6,6 +6,8 @@
 # resolver, anything specific to one pipeline step belongs in that step's script.
 
 set -euo pipefail
+# macOS still ships Bash 3.2, which lacks inherit_errexit.
+shopt -s inherit_errexit 2>/dev/null || true
 
 REPO_ROOT="${REPO_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
 
@@ -81,7 +83,7 @@ version_newer() {
       return 0
     fi
   fi
-  newest="$(printf '%s\n%s\n' "$2" "$1" | LC_ALL=C sort -V | tail -n 1)"
+  newest="$(printf '%s\n%s\n' "$2" "$1" | LC_ALL=C sort -V | tail -n 1)" || return 1
   if [[ "${newest}" == "$1" ]]
   then
     echo true
@@ -95,7 +97,7 @@ version_newer() {
 # failure is fatal.
 release_json() {
   local tag="$1" out="$2" err
-  err="$(mktemp)"
+  err="$(mktemp)" || return 1
   if gh api "repos/${GH_REPO:?GH_REPO is required}/releases/tags/${tag}" >"${out}" 2>"${err}"
   then
     rm -f "${err}"
@@ -135,7 +137,7 @@ read_claim() {
 # print the path of its only file, claim.env (edbfi-ci's privileged_jobs.py).
 intake_claim() {
   local name="$1" dir
-  dir="$(mktemp -d)"
+  dir="$(mktemp -d)" || return 1
   gh run download "${GITHUB_RUN_ID:?GITHUB_RUN_ID is required}" -R "${GH_REPO:?GH_REPO is required}" \
     -n "${name}" -D "${dir}" >&2 || die "Could not download artifact ${name}"
   [[ "$(find "${dir}" -mindepth 1 | wc -l)" -eq 1 && -f "${dir}/claim.env" && ! -L "${dir}/claim.env" ]] ||
@@ -146,7 +148,7 @@ intake_claim() {
 # find_cask_file TOKEN — print the repo-relative path of Casks/**/TOKEN.rb.
 find_cask_file() {
   local cask="$1" matches count
-  matches="$(find "${REPO_ROOT}/Casks" -type f -name "${cask}.rb")"
+  matches="$(find "${REPO_ROOT}/Casks" -type f -name "${cask}.rb")" || return 1
   count="$(printf '%s\n' "${matches}" | grep -c . || true)"
   [[ "${count}" -eq 1 ]] || die "Expected exactly one Casks/**/${cask}.rb, found ${count}"
   printf '%s\n' "${matches#"${REPO_ROOT}/"}"
@@ -168,12 +170,12 @@ load_pipeline() {
   export FORMULA_SOURCE FORMULA_TAG_RE
   # shellcheck disable=SC1091
   source "${PIPELINE_DIR}/config.env"
-  [[ ",${PACKAGE_KINDS}," = *",${kind},"* ]] || die "${cask} has no ${kind} pipeline"
+  [[ ",${PACKAGE_KINDS}," == *",${kind},"* ]] || die "${cask} has no ${kind} pipeline"
   : "${DISPLAY_NAME:?config.env must set DISPLAY_NAME}"
   : "${UPSTREAM_URL:?config.env must set UPSTREAM_URL}"
   : "${ASSET_PREFIX:?config.env must set ASSET_PREFIX}"
   CASK_TOKEN="${cask}"
-  if [[ "${kind}" = cask ]]
+  if [[ "${kind}" == cask ]]
   then
     [[ -f "${PIPELINE_DIR}/resolve.sh" ]] || die "Missing cask resolver for ${cask}"
     CASK_FILE="$(find_cask_file "${cask}")"

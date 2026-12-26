@@ -41,7 +41,7 @@ done <"${RESOLVE_OUT}"
 get() { grep -E "^$1=" "${RESOLVE_OUT}" | cut -d= -f2- || true; }
 
 skip="$(get skip)"
-if [[ "${skip}" = "true" ]]
+if [[ "${skip}" == "true" ]]
 then
   log "Resolver for ${CASK_TOKEN} reported skip=true."
   echo "skip=true"

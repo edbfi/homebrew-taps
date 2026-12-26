@@ -34,7 +34,7 @@ fi
 [[ "${count}" -eq 1 ]] || die "Expected exactly one ${expected_name} asset in ${tag}, found ${count}."
 download_url="$(jq -r --arg name "${expected_name}" '.assets[] | select(.name == $name) | .browser_download_url' release.json)"
 expected_url="https://github.com/${UPSTREAM_REPO}/releases/download/${tag}/${expected_name}"
-[[ "${download_url}" = "${expected_url}" ]] || die "Unexpected DMG download URL: ${download_url} (expected ${expected_url})"
+[[ "${download_url}" == "${expected_url}" ]] || die "Unexpected DMG download URL: ${download_url} (expected ${expected_url})"
 rm -f release.json
 
 kv "${RESOLVE_OUT}" version "${version}"

@@ -120,7 +120,7 @@ succeeded_jobs() {
 # stage_listed CASKS_JSON PATTERN LISTER — the tokens for which PATTERN, with TOKEN
 # replaced by the token, is a line LISTER prints, as casks=<json> and matrix=<json>.
 stage_listed() {
-  local pattern="$2" lister="$3" names tokens token selected=()
+  local pattern="$2" lister="$3" names tokens token casks matrix selected=()
   tokens="$(tokens_from "$1")"
   names="$("${lister}")"
   while IFS= read -r token
@@ -131,12 +131,14 @@ stage_listed() {
       selected+=("${token}")
     fi
   done <<<"${tokens}"
-  echo "casks=$(json_array ${selected[@]+"${selected[@]}"})"
-  echo "matrix=$(cask_matrix ${selected[@]+"${selected[@]}"})"
+  casks="$(json_array ${selected[@]+"${selected[@]}"})"
+  matrix="$(cask_matrix ${selected[@]+"${selected[@]}"})"
+  echo "casks=${casks}"
+  echo "matrix=${matrix}"
 }
 
 stage_publish() {
-  local token="$1" claim work skip version needed newer sha
+  local token="$1" claim work skip version needed previous newer sha
   first_attempt
   load_pipeline "${token}"
   claim="$(intake_claim "claim-${token}-${GITHUB_RUN_ATTEMPT:?}")"
@@ -149,11 +151,12 @@ stage_publish() {
   [[ "${version}" == "${CLAIM_VERSION}" ]] || die "${token}: upstream is ${version}, the claim ${CLAIM_VERSION}"
   needed="$(field needed "${work}/check.txt")"
   [[ "${needed}" == true ]] || die "${token}: ${version} needs no update"
-  newer="$(version_newer "${version}" "$(field previous_version "${work}/check.txt")")"
+  previous="$(field previous_version "${work}/check.txt")"
+  newer="$(version_newer "${version}" "${previous}")"
   [[ "${newer}" == true ]] || die "${token}: ${version} is not newer"
   sha="$(fetch_into "${work}")"
   [[ "${sha}" == "${CLAIM_SHA256}" ]] || die "${token}: the download hashes to ${sha}, the claim to ${CLAIM_SHA256}"
-  VERSION="${version}" PREV_VERSION="$(field previous_version "${work}/check.txt")" \
+  VERSION="${version}" PREV_VERSION="${previous}" \
   REF="$(field ref "${work}/resolved.txt")" CHANGES_URL="$(field changes_url "${work}/resolved.txt")" \
   ASSET="$(field asset "${work}/resolved.txt")" DOWNLOAD_URL="$(field download_url "${work}/resolved.txt")" \
     bash "${REPO_ROOT}/scripts/release-notes.sh" "${token}" >"${work}/notes.md"
