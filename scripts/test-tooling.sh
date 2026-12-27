@@ -15,6 +15,6 @@ do
   }
 done
 
-# uv also puts the managed interpreter first on PATH for the fake curl and gh scripts.
-uv run --no-project --managed-python --python 3.15 python -m unittest discover -s tests
-uv run --no-project --managed-python --python 3.15 python -m unittest discover -s scripts/tests
+# Ignore active virtual environments. The fake curl and gh scripts inherit uv's Python on PATH.
+env -u VIRTUAL_ENV uv run --no-project --managed-python --python 3.15 python -m unittest discover -s tests
+env -u VIRTUAL_ENV uv run --no-project --managed-python --python 3.15 python -m unittest discover -s scripts/tests

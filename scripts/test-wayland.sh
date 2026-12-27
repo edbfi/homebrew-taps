@@ -37,6 +37,6 @@ done
   exit 1
 }
 export WAYLAND_DISPLAY=tap-wayland
-uv run --no-project --managed-python --python 3.15 python "${root}/scripts/gui-smoke.py" --session wayland "$@"
+env -u VIRTUAL_ENV uv run --no-project --managed-python --python 3.15 python "${root}/scripts/gui-smoke.py" --session wayland "$@"
 # A compositor crash must also fail when the client happened to finish first.
 kill -0 "${compositor}"

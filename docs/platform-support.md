@@ -117,11 +117,11 @@ Feature acceptance adds the following manual checks:
 The repeatable checks use [uv](https://docs.astral.sh/uv/) to run Python 3.15.
 
 ```bash
-uv run --no-project --managed-python --python 3.15 python -m unittest discover -s scripts/tests -v
+env -u VIRTUAL_ENV uv run --no-project --managed-python --python 3.15 python -m unittest discover -s scripts/tests -v
 # On Linux with the formulae installed and host xvfb/xauth/weston/Mesa EGL/dbus tools:
 bash scripts/test-linux-gui.sh
 # On macOS, inspect a downloaded artifact without installing or launching it:
-uv run --no-project --managed-python --python 3.15 python scripts/inspect-macos.py qview /path/to/qView.dmg
+env -u VIRTUAL_ENV uv run --no-project --managed-python --python 3.15 python scripts/inspect-macos.py qview /path/to/qView.dmg
 ```
 
 The Wayland harness starts a fresh headless Weston compositor (GL renderer on
