@@ -1,8 +1,8 @@
 # This cask is updated by the tap pipeline (pipelines/fredtv/).
 # Do not edit the version or sha256 lines manually.
 cask "fredtv" do
-  version "1.9.1"
-  sha256 "7266c11cfafa9bc6b42835db6ab3ec3fd0a7516557f1f43eb867852563523465"
+  version "1.9.2"
+  sha256 "d1d2fc6196916d7b16c9f5e2e4504c7d24200f85e42e9723b89aaff56ac7a9be"
 
   url "https://github.com/edbfi/homebrew-taps/releases/download/fredtv-latest/FredTV-#{version}.dmg"
   name "Fred TV"
