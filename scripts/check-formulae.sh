@@ -29,7 +29,7 @@ case "${1:-}" in
     ;;
 esac
 
-harness=(scripts/check-formulae.sh scripts/test-linux-gui.sh scripts/test-wayland.sh scripts/gui-smoke.py scripts/tap-python.sh)
+harness=(scripts/check-formulae.sh scripts/lib/tap.sh scripts/test-linux-gui.sh scripts/test-wayland.sh scripts/gui-smoke.py scripts/tap-python.sh)
 
 formulae=()
 declare -A tap_deps=()
@@ -63,8 +63,9 @@ then
   echo "No usable base commit: selecting every formula." >&2
   for token in "${formulae[@]}"; do selected["${token}"]=1; done
 else
-  mapfile -t changed < <(git diff --name-only "${base}" HEAD --)
-  for file in "${changed[@]}"
+  # Propagate Git failures and include the old path of renamed dependencies and harness files.
+  changed="$(git diff --no-renames --name-only "${base}" HEAD --)"
+  while IFS= read -r file
   do
     for path in "${harness[@]}"
     do
@@ -78,7 +79,7 @@ else
     then
       if [[ -f "${file}" ]]; then selected["${BASH_REMATCH[1]}"]=1; else removed["${BASH_REMATCH[1]}"]=1; fi
     fi
-  done
+  done <<<"${changed}"
 fi
 
 # Add dependents until nothing changes.
