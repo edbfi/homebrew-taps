@@ -100,7 +100,7 @@ stage_check()
   fi
   version="$(field version "${work}/resolved.txt")"
   sha="$(fetch_into "${work}")"
-  python3 "${REPO_ROOT}/scripts/inspect-macos.py" "${token}" "${work}/$(field asset "${work}/resolved.txt")" >&2
+  uv run --no-project --managed-python --python 3.15 python "${REPO_ROOT}/scripts/inspect-macos.py" "${token}" "${work}/$(field asset "${work}/resolved.txt")" >&2
   cp "${REPO_ROOT}/${CASK_FILE}" "${work}/recipe.rb"
   bash "${REPO_ROOT}/scripts/write-cask.sh" "${work}/recipe.rb" "${version}" "${sha}"
   mkdir -p "${out}"
@@ -198,7 +198,7 @@ stage_verify()
   cached="$(brew --cache --cask "edbfi/taps/${token}")"
   [[ -f "${cached}" && ! -L "${cached}" ]] || die "${token}: no fetched download at ${cached}"
   [[ "$(shasum -a 256 "${cached}" | awk '{print $1}')" == "${CLAIM_SHA256}" ]] || die "${token}: the fetched download doesn't match"
-  python3 "${REPO_ROOT}/scripts/inspect-macos.py" "${token}" "${cached}" >&2
+  uv run --no-project --managed-python --python 3.15 python "${REPO_ROOT}/scripts/inspect-macos.py" "${token}" "${cached}" >&2
   mkdir -p "${out}"
   cp "${claim}" "${out}/claim.env"
   log "${token}: ${url} serves the claimed bytes."
