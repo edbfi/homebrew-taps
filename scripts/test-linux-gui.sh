@@ -7,7 +7,8 @@ if [[ "${#apps[@]}" -eq 0 ]]; then apps=(qview fredtv fcast-sender); fi
 XDG_DATA_DIRS="$(brew --prefix)/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
 export XDG_DATA_DIRS
 dbus-run-session -- xvfb-run -a -s '-screen 0 1280x720x24 -nolisten tcp' \
-  env -u VIRTUAL_ENV uv run --no-project --managed-python --python 3.15 python "${root}/scripts/gui-smoke.py" --session x11 "${apps[@]}"
+  env -u VIRTUAL_ENV -u CONDA_PREFIX uv run --no-project --managed-python --python 3.15 python \
+    "${root}/scripts/gui-smoke.py" --session x11 "${apps[@]}"
 # Keep one application's compositor state and teardown out of the next check.
 for app in "${apps[@]}"
 do

@@ -16,5 +16,5 @@ do
 done
 
 # Ignore active virtual environments. The fake curl and gh scripts inherit uv's Python on PATH.
-env -u VIRTUAL_ENV uv run --no-project --managed-python --python 3.15 python -m unittest discover -s tests
-env -u VIRTUAL_ENV uv run --no-project --managed-python --python 3.15 python -m unittest discover -s scripts/tests
+env -u VIRTUAL_ENV -u CONDA_PREFIX uv run --no-project --managed-python --python 3.15 python -m unittest discover -s tests
+env -u VIRTUAL_ENV -u CONDA_PREFIX uv run --no-project --managed-python --python 3.15 python -m unittest discover -s scripts/tests
