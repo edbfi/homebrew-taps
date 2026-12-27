@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Every six hours, check each cask on Linux and inspect candidates on macOS.
 # Publish each update to its rolling release, fetch it through the rewritten cask,
-# then push straight to main with the deploy key. Each job in scripts/update.sh
-# handles one cask with its own timeout (UPDATE_MINUTES in config.env). A failing
+# then push straight to main with the deploy key. Stages live in scripts/update.sh.
+# Each cask has its own jobs and timeout (UPDATE_MINUTES in config.env). A failing
 # cask turns the run red without stopping the others. Retry with a new run.
 name: Update casks
 on:
