@@ -37,6 +37,6 @@ done
   exit 1
 }
 export WAYLAND_DISPLAY=tap-wayland
-python3 "${root}/scripts/gui-smoke.py" --session wayland "$@"
+bash "${root}/scripts/tap-python.sh" "${root}/scripts/gui-smoke.py" --session wayland "$@"
 # A compositor crash must also fail when the client happened to finish first.
 kill -0 "${compositor}"

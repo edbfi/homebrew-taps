@@ -11,7 +11,7 @@
 # Each selected formula, dependencies first: build from source, brew test,
 # brew linkage --test and brew audit --strict. Formulae installing a desktop
 # entry then run the X11 and Wayland checks of scripts/test-linux-gui.sh, which
-# need xvfb, xauth, weston, Mesa EGL (weston's GL renderer) and dbus-x11 from the host.
+# need uv, xvfb, xauth, weston, Mesa EGL (weston's GL renderer) and dbus-x11 from the host.
 #
 # Usage: scripts/check-formulae.sh [--list]
 #   --list  print the selection, one token per line, and build nothing.
@@ -29,7 +29,7 @@ case "${1:-}" in
     ;;
 esac
 
-harness=(scripts/check-formulae.sh scripts/test-linux-gui.sh scripts/test-wayland.sh scripts/gui-smoke.py)
+harness=(scripts/check-formulae.sh scripts/test-linux-gui.sh scripts/test-wayland.sh scripts/gui-smoke.py scripts/tap-python.sh)
 
 formulae=()
 declare -A tap_deps=()
@@ -147,6 +147,17 @@ command -v brew >/dev/null || {
   echo "ERROR: Homebrew is required" >&2
   exit 1
 }
+gui=()
+for token in "${order[@]}"
+do
+  if grep -q '"applications/' "Formula/${token}.rb"; then gui+=("${token}"); fi
+done
+if [[ "${#gui[@]}" -gt 0 ]] && ! command -v uv >/dev/null
+then
+  echo "ERROR: uv is required for Linux GUI checks" >&2
+  exit 1
+fi
+
 # The formula API changes with brew itself (Homebrew/brew#24302): the runner image's brew
 # can lag it and fail to read it, so update once before building.
 brew update --quiet
@@ -155,7 +166,6 @@ export HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 HOMEBREW_NO_ENV_H
 source scripts/lib/tap.sh
 tap_checkout "${root}"
 
-gui=()
 for token in "${order[@]}"
 do
   echo "::group::${token}"
@@ -170,7 +180,6 @@ do
   brew linkage --test "edbfi/taps/${token}"
   brew audit --strict --formula "edbfi/taps/${token}"
   echo "::endgroup::"
-  if grep -q '"applications/' "Formula/${token}.rb"; then gui+=("${token}"); fi
 done
 
 if [[ "${#gui[@]}" -gt 0 ]]

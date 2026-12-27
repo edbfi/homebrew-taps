@@ -64,7 +64,7 @@ repos:
         entry: shellcheck -S error
         language: system
         types: [shell]
-      # Both offline unittest trees; they need python3, jq and Ruby.
+      # Both offline unittest trees; they need uv, jq and Ruby.
       - id: tooling-tests
         name: Homebrew tooling tests
         entry: bash scripts/test-tooling.sh
