@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import subprocess
 import shutil
+import sys
 import tempfile
 import unittest
 
@@ -52,6 +53,39 @@ class FormulaWriterTests(unittest.TestCase):
                 self.writer.rewrite(self.recipe, release, "b" * 64)
         with self.assertRaises(ValueError):
             self.writer.rewrite(self.recipe + '  version "3"\n', self.release, "b" * 64)
+
+
+class FormulaSelectionTests(unittest.TestCase):
+    @unittest.skipUnless(sys.platform == "linux", "Linux formula build harness")
+    def test_renamed_dependency_and_failed_diff(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            root = Path(scratch)
+            (root / "scripts").mkdir()
+            shutil.copy(ROOT / "scripts/check-formulae.sh", root / "scripts")
+            (root / "Formula").mkdir()
+            (root / "Formula/app.rb").write_text('depends_on "edbfi/taps/old"\n')
+            (root / "Formula/old.rb").write_text('version "1"\n')
+            (root / "Formula/unrelated.rb").touch()
+            env = {"HOME": scratch, "PATH": os.environ["PATH"], "BASE_SHA": "base"}
+
+            def git(*args):
+                subprocess.run(["git", "-c", "user.name=Test", "-c", "user.email=test@example.invalid", *args],
+                               cwd=root, env=env, check=True)
+
+            git("init", "-q", "-b", "main")
+            git("add", "Formula")
+            git("commit", "-qs", "-m", "test: seed formulae")
+            git("tag", "base")
+            git("mv", "Formula/old.rb", "Formula/new.rb")
+            git("commit", "-qs", "-m", "test: rename dependency")
+            select = ["bash", "scripts/check-formulae.sh", "--list"]
+            tokens = subprocess.check_output(select, cwd=root, env=env, text=True)
+            self.assertCountEqual(tokens.splitlines(), ["new", "app"])
+
+            # The base remains valid, but diffing against an unborn HEAD must fail.
+            git("symbolic-ref", "HEAD", "refs/heads/unborn")
+            result = subprocess.run(select, cwd=root, env=env, capture_output=True)
+            self.assertNotEqual(result.returncode, 0)
 
 
 class BottleTests(unittest.TestCase):
