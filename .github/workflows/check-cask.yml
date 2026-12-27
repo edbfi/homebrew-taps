@@ -1,0 +1,50 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# One invocation per cask keeps the preflight decision local to its matrix entry.
+name: Check cask
+on:
+  workflow_call:
+    inputs:
+      cask: { type: string, required: true }
+      minutes: { type: number, required: true }
+permissions: { contents: read }
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ inputs.minutes }}
+    outputs:
+      needed: ${{ steps.preflight.outputs.needed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - id: preflight
+        env:
+          CASK: ${{ inputs.cask }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: bash scripts/update.sh preflight "$CASK" >> "$GITHUB_OUTPUT"
+
+  # Resolve again on macOS. Only this job can produce a claim.
+  check:
+    needs: preflight
+    if: needs.preflight.outputs.needed == 'true'
+    runs-on: macos-latest
+    timeout-minutes: ${{ inputs.minutes }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with: { version: latest-known, require-checksums: true, enable-cache: false }
+      - run: uv python install 3.15
+      - id: check
+        env:
+          CASK: ${{ inputs.cask }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: bash scripts/update.sh check "$CASK" "$RUNNER_TEMP/claim" >> "$GITHUB_OUTPUT"
+      - if: steps.check.outputs.claim == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: claim-${{ inputs.cask }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/claim/claim.env
+          retention-days: 1
+          if-no-files-found: error

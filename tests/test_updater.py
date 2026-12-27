@@ -161,10 +161,21 @@ class WorkflowTests(unittest.TestCase):
                 body = jobs[job]
                 # update.sh published finds the publish jobs by this name.
                 self.assertIn(f"    name: {job} (${{{{ matrix.cask }}}})\n", body)
-                self.assertIn("    timeout-minutes: ${{ matrix.minutes }}\n", body)
+                if job != "check":
+                    self.assertIn("    timeout-minutes: ${{ matrix.minutes }}\n", body)
                 self.assertRegex(body, r"\n        include: \$\{\{ fromJSON\(needs\.[a-z]+\.outputs\.matrix\) \}\}\n")
                 self.assertIn("      fail-fast: false\n", body)
         self.assertIn("      max-parallel: 1\n", jobs["push"])
+        self.assertIn("    uses: ./.github/workflows/check-cask.yml", jobs["check"])
+        self.assertIn("      cask: ${{ matrix.cask }}\n", jobs["check"])
+        self.assertIn("      minutes: ${{ matrix.minutes }}\n", jobs["check"])
+        check = (ROOT / ".github/workflows/check-cask.yml").read_text()
+        stages = dict(re.findall(r"\n  ([a-z]+):\n((?:    .*\n|\n)*)", check))
+        for stage in ("preflight", "check"):
+            self.assertIn("    timeout-minutes: ${{ inputs.minutes }}\n", stages[stage])
+        self.assertIn("    runs-on: ubuntu-latest\n", stages["preflight"])
+        self.assertIn("    runs-on: macos-latest\n", stages["check"])
+        self.assertIn("    if: needs.preflight.outputs.needed == 'true'\n", stages["check"])
 
 
 class ResolverRecordTests(UpdaterTestCase):
@@ -278,13 +289,31 @@ class StageTests(UpdaterTestCase):
             {"name": f"qView-{version}.dmg", "browser_download_url": url}]}]
         self.routes[url] = [200, data]
 
-    def test_check_without_update_claims_nothing(self):
+    def test_preflight_only_selects_newer_versions_and_check_resolves_again(self):
+        result = self.update("preflight", "qview")  # resolver skip
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, "needed=false\n")
+        self.qview_upstream("7.2", "")  # An empty DMG would fail fetch-asset.sh.
+        result = self.update("preflight", "qview")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, "needed=true\n")
         self.qview_upstream("7.1", "current")
         self.release("qview-latest", **{"qView-7.1.dmg": "current"})
+        result = self.update("preflight", "qview")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, "needed=false\n")
         result = self.update("check", "qview", self.tmp / "claim")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout.strip(), "claim=false")
         self.assertFalse((self.tmp / "claim").exists())
+
+    def test_preflight_propagates_errors_without_a_decision(self):
+        for version in ("7.0", "7.1"):  # downgrade or missing hosted asset
+            with self.subTest(version=version):
+                self.qview_upstream(version, "bytes")
+                result = self.update("preflight", "qview")
+                self.assertNotEqual(result.returncode, 0)
+                self.assertEqual(result.stdout, "")
 
     def test_plan_lists_this_attempts_claims_of_known_casks(self):
         for name in ("claim-qview-1", "claim-flixor-2", "checked-paicord-1"):

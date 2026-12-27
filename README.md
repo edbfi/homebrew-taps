@@ -112,17 +112,18 @@ Your desktop supplies X11 or Wayland, a session D-Bus and audio; FCast screen sh
 
 ```mermaid
 flowchart LR
-    A[Every 6 hours] --> B[check each cask<br/>resolve, download, inspect]
+    A[Every 6 hours] --> B[check upstream<br/>on Linux]
     B --> D{newer upstream?}
     D -- no --> Z[done]
-    D -- yes --> E[re-derive and re-host on<br/>app-latest release]
+    D -- yes --> C[resolve again, download<br/>and inspect on macOS]
+    C --> E[re-derive and re-host on<br/>app-latest release]
     E --> F[fetch it back through<br/>the rewritten cask]
     F --> G[push version + sha256<br/>to main]
 ```
 
-- [`update-casks.yml`](.github/workflows/update-casks.yml) runs the stages in `scripts/update.sh` every six hours, or on dispatch for one cask. `scripts/discover.sh` lists the cask-enabled `pipelines/<app>/` directories. Every stage runs one job per cask, with that cask's own timeout (`UPDATE_MINUTES` in its `config.env`, 20 by default), so adding a cask never touches the workflow.
+- [`update-casks.yml`](.github/workflows/update-casks.yml) runs the stages in `scripts/update.sh` every six hours, or on dispatch for one cask. `scripts/discover.sh` lists the cask-enabled `pipelines/<app>/` directories. Each cask has its own jobs and a per-job timeout (`UPDATE_MINUTES` in its `config.env`, 20 by default), so adding a cask never touches the workflow.
 - `pipelines/<app>/resolve.sh` is the only app-specific code: it finds the newest upstream build and validates the tag and asset name strictly before anything else runs.
-- An update needs an upstream version newer than the cask's (`sort -V`). A macOS job downloads the DMG, hashes it and checks the bundle's identity and architectures. A second job, holding the release write access, repeats the lookup and download itself, requires the same checksum, and attaches the DMG to the rolling `<app>-latest` release. Published downloads are never replaced. A macOS job then fetches the hosted file through the rewritten cask, and only then does a last job push the new `version` and `sha256` lines straight to `main`, with a deploy key that may bypass the required checks.
+- A read-only Linux job checks for a newer upstream version (`sort -V`) and confirms the hosted DMG exists when the version is current. Only a newer version starts a macOS job, which resolves upstream again, downloads the DMG, hashes it and checks the bundle's identity and architectures. The job with release write access repeats the lookup and download itself, requires the same checksum, and attaches the DMG to the rolling `<app>-latest` release. Published downloads are never replaced. A macOS job then fetches the hosted file through the rewritten cask, and only then does a last job push the new `version` and `sha256` lines straight to `main`, with a deploy key that may bypass the required checks.
 - A failing cask turns the run red without stopping the others. Pushes run one cask at a time, each from a fresh clone of `main`. Retry with a new run: it redoes whatever is missing, and publishes nothing twice. Downgrades, same-day Paicord builds and missing DMGs for the current version need manual review.
 - CI runs on every PR, each push to `main` and weekly. It runs the prek hooks (`bash -n`, shellcheck and both offline test trees), `scripts/check-casks.sh` on macOS (`brew readall`, `brew style`, `brew audit --cask`) and `scripts/check-formulae.sh` on Linux x86_64 and ARM64, which builds and tests the changed formulae (all of them weekly). The hooks require prek 0.5.0 or later, [uv](https://docs.astral.sh/uv/), ShellCheck, jq and Ruby on PATH. The Linux GUI checks also use uv. Run the same commands locally: `prek run --all-files --hook-stage manual`, `bash scripts/check-casks.sh`, `bash scripts/check-formulae.sh`.
 

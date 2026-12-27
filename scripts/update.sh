@@ -9,6 +9,7 @@
 # everything.
 #
 # Usage:
+#   scripts/update.sh preflight TOKEN       resolve on Linux. Prints needed=true|false.
 #   scripts/update.sh check TOKEN OUTDIR    job 1 (macOS): resolve, download, inspect and
 #                                           validate; write OUTDIR/claim.env when TOKEN
 #                                           needs an update. Prints claim=true|false.
@@ -86,12 +87,18 @@ fetch_into()
 
 stage_check()
 {
-  local token="$1" out="$2" work skip needed=false version sha
+  local mode="$1" token="$2" out="${3:-}" work skip needed=false version sha
   load_pipeline "${token}"
   work="$(mktemp -d)"
   resolve_into "${work}" "${token}"
   skip="$(field skip "${work}/resolved.txt")"
   [[ "${skip}" == true ]] || needed="$(field needed "${work}/check.txt")"
+  [[ "${needed}" == true || "${needed}" == false ]] || die "${token}: invalid update check result"
+  if [[ "${mode}" == preflight ]]
+  then
+    echo "needed=${needed}"
+    return 0
+  fi
   if [[ "${needed}" != true ]]
   then
     log "${token}: no update."
@@ -267,12 +274,13 @@ stage_push()
 }
 
 case "${1:-}" in
-  check) stage_check "${2:?TOKEN}" "${3:?OUTDIR}" ;;
+  preflight) stage_check preflight "${2:?TOKEN}" ;;
+  check) stage_check check "${2:?TOKEN}" "${3:?OUTDIR}" ;;
   plan) stage_listed "${2:?CASKS_JSON}" "claim-TOKEN-${GITHUB_RUN_ATTEMPT:?}" artifact_names ;;
   publish) stage_publish "${2:?TOKEN}" ;;
   published) stage_listed "${2:?CASKS_JSON}" "publish (TOKEN)" succeeded_jobs ;;
   verify) stage_verify "${2:?TOKEN}" "${3:?OUTDIR}" ;;
   verified) stage_listed "${2:?CASKS_JSON}" "checked-TOKEN-${GITHUB_RUN_ATTEMPT:?}" artifact_names ;;
   push) stage_push "${2:?TOKEN}" ;;
-  *) die "usage: update.sh check|plan|publish|published|verify|verified|push …" ;;
+  *) die "usage: update.sh preflight|check|plan|publish|published|verify|verified|push …" ;;
 esac
