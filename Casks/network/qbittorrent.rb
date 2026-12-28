@@ -1,8 +1,8 @@
 # This cask is updated by the tap pipeline (pipelines/qbittorrent/).
 # Do not edit the version or sha256 lines manually.
 cask "qbittorrent" do
-  version "5.2.3"
-  sha256 "9e37f6c7ff848c7bdd3c10167614c0cb78c00e2ddcc323f1ad3ac6c008a0481f"
+  version "5.3.2"
+  sha256 "67d6b55c8da4ded29212f490c17f172c311d4d263974bcaea23ddacf06a8ced6"
 
   url "https://github.com/edbfi/homebrew-taps/releases/download/qbittorrent-latest/qBittorrent-#{version}.dmg"
   name "qBittorrent"
