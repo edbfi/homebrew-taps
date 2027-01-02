@@ -5,7 +5,7 @@
 <h1 align="center">homebrew-taps</h1>
 
 <p align="center">
-  <strong>Mac apps missing from Homebrew's own catalog, kept up to date automatically</strong>
+  <strong>Mac apps that Homebrew's own catalog lacks or has disabled, kept up to date automatically</strong>
 </p>
 
 <p align="center">
@@ -35,7 +35,7 @@ Use the full name, as shown. It tells Homebrew that you trust that app from this
 > [!WARNING]
 > Paicord is an unofficial Discord client. Using it breaks Discord's Terms of Service, and your account may be suspended or banned.
 
-Apple has not notarized Fred TV, Paicord, qBittorrent or qView. Their casks remove the quarantine flag, so macOS opens them without its usual Gatekeeper check.
+The casks for Fred TV, Paicord, qBittorrent and qView remove the quarantine flag, so macOS opens these apps without its usual Gatekeeper check. Apple has not notarized qBittorrent or qView.
 
 ## Update or uninstall
 
@@ -55,6 +55,12 @@ brew install --formula edbfi/taps/qview
 ```
 
 The other names are `fcast-sender` and `fredtv`. Homebrew builds them from source. For those two, that can take tens of minutes and several GB of disk. To update or uninstall, use the commands above with `--formula`.
+
+FCast Sender needs a plugin from this tap. Trust it before you install:
+
+```sh
+brew trust --formula edbfi/taps/pipewire-gstreamer
+```
 
 Start each app by its name, or [add it to your desktop menu](docs/setup.md#linux-desktop).
 

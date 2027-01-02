@@ -32,7 +32,7 @@ export XDG_DATA_DIRS="/home/linuxbrew/.linuxbrew/share:${XDG_DATA_DIRS:-/usr/loc
 
 ## Add a Mac app
 
-1. Create `Casks/<category>/<app>.rb`. Point `url` at `releases/download/<app>-latest/<Prefix>-#{version}.dmg` and add `caveats` that ask users to support the developer.
+1. Create `Casks/<category>/<app>.rb`. Point `url` at `releases/download/<app>-latest/<Prefix>-#{version}.dmg` and add `caveats` that ask users to support the developer. Set `version` lower than the newest one, so that the updater publishes the first release.
 2. Create `pipelines/<app>/config.env` with the display name, upstream repository, asset prefix and donation links.
 3. Create `pipelines/<app>/resolve.sh`, which finds the newest version. [`scripts/resolve.sh`](../scripts/resolve.sh) explains what it must write.
 4. Add the app's bundle name, identifier and architectures to [`scripts/inspect-macos.py`](../scripts/inspect-macos.py), and a resolver test to [`scripts/tests/test_pipeline.py`](../scripts/tests/test_pipeline.py).
@@ -43,7 +43,7 @@ export XDG_DATA_DIRS="/home/linuxbrew/.linuxbrew/share:${XDG_DATA_DIRS:-/usr/loc
    GH_TOKEN=$(gh auth token) bash scripts/resolve.sh <app>
    ```
 
-6. Run the checks. They need prek, uv, ShellCheck, jq and Ruby, and the second one needs a Mac:
+6. Stage your changes with `git add`, then run the checks. They need prek, uv, ShellCheck, jq and Ruby, and the second one needs a Mac:
 
    ```sh
    prek run --all-files --hook-stage manual
