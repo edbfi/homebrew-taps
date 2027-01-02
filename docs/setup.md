@@ -43,14 +43,14 @@ export XDG_DATA_DIRS="/home/linuxbrew/.linuxbrew/share:${XDG_DATA_DIRS:-/usr/loc
    GH_TOKEN=$(gh auth token) bash scripts/resolve.sh <app>
    ```
 
-6. Stage your changes with `git add`, then run the checks. They need prek, uv, ShellCheck, jq and Ruby, and the second one needs a Mac:
+6. Stage your changes with `git add`, then run the checks. They need prek 0.5.0 or later, uv, ShellCheck, jq and Ruby, and the second one needs a Mac:
 
    ```sh
    prek run --all-files --hook-stage manual
    bash scripts/check-casks.sh
    ```
 
-The update workflow finds the new app on its own. If an update fails, start a new **Update casks** run instead of re-running the old one.
+The update workflow finds the new app on its own. If an update fails, start a new **Update casks** run instead of re-running the old one. Downgrades, a second Paicord build on the same day and missing downloads must be fixed by hand.
 
 ## App licenses
 
