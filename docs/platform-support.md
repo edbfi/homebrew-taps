@@ -2,7 +2,7 @@
 > 2026. The edbfi integration uses local validation and source installation; no Linux
 > publication workflow is enabled. Historical bottle publication/automatic-update
 > descriptions below are design context, not active behavior. Current operational
-> policy is in README.md. New validation receipts are recorded privately.
+> policy is in README.md and setup.md. New validation receipts are recorded privately.
 
 # Platform support and validation
 
@@ -151,7 +151,7 @@ PipeWire plugin permit redistribution subject to their notices and source
 obligations. FCast's top-level code is MIT, while the Linux desktop distribution
 uses [GPL-3.0](https://github.com/futo-org/fcast/blob/master/senders/extra/LICENSE-GPL)
 with Slint's GPL option; treating the combined binary as MIT-only is incorrect.
-See the README license table and the dependency licenses preserved in the sources.
+See the [app licenses](setup.md#app-licenses) and the dependency licenses preserved in the sources.
 
 Fred TV remains source-only for Linux binary publication. Its pinned tree contains
 [GPL-2.0 terms](https://github.com/Fredolx/open-tv/blob/v1.9.1/LICENSE), and the
